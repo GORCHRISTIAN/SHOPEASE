@@ -1,0 +1,40 @@
+version: "3.8"
+
+# Spins up all the infrastructure ShopEase needs: one MySQL server hosting
+# both the orders and inventory databases (auto-created + seeded from
+# init-db/ on first boot), one MongoDB for notifications, and RabbitMQ with
+# its management UI. The three Node services still run separately (npm start
+# in each folder) so each team member can run/debug their own service.
+services:
+  mysql:
+    image: mysql:8
+    container_name: shopease-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./init-db:/docker-entrypoint-initdb.d
+      - mysql-data:/var/lib/mysql
+
+  mongo:
+    image: mongo:7
+    container_name: shopease-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: shopease-rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"   # AMQP
+      - "15672:15672" # management UI: http://localhost:15672 (guest/guest)
+
+volumes:
+  mysql-data:
+  mongo-data:
